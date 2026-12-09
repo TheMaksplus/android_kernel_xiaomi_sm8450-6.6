@@ -1329,7 +1329,7 @@ static int get_charge_control_en(struct battery_chg_dev *bcdev)
 	return rc;
 }
 
-static int __battery_psy_set_charge_current(struct battery_chg_dev *bcdev,
+static __maybe_unused int __battery_psy_set_charge_current(struct battery_chg_dev *bcdev,
 					u32 fcc_ua)
 {
 	int rc;
@@ -2128,25 +2128,8 @@ static ssize_t restrict_cur_store(const struct class *c,
 				const struct class_attribute *attr,
 				const char *buf, size_t count)
 {
-	struct battery_chg_dev *bcdev = container_of(c, struct battery_chg_dev,
-						battery_class);
-	int rc;
-	u32 fcc_ua, prev_fcc_ua;
-
-	if (kstrtou32(buf, 0, &fcc_ua) || fcc_ua > bcdev->thermal_fcc_ua)
-		return -EINVAL;
-
-	prev_fcc_ua = bcdev->restrict_fcc_ua;
-	bcdev->restrict_fcc_ua = fcc_ua;
-	if (bcdev->restrict_chg_en) {
-		rc = __battery_psy_set_charge_current(bcdev, fcc_ua);
-		if (rc < 0) {
-			bcdev->restrict_fcc_ua = prev_fcc_ua;
-			return rc;
-		}
-	}
-
-	return count;
+	/* Xiaomi ADSP treats BATT_CHG_CTRL_LIM as thermal level index (0..15), not uA */
+	return -EOPNOTSUPP;
 }
 
 static ssize_t restrict_cur_show(const struct class *c,
@@ -2164,21 +2147,8 @@ static ssize_t restrict_chg_store(const struct class *c,
 				const struct class_attribute *attr,
 				const char *buf, size_t count)
 {
-	struct battery_chg_dev *bcdev = container_of(c, struct battery_chg_dev,
-						battery_class);
-	int rc;
-	bool val;
-
-	if (kstrtobool(buf, &val))
-		return -EINVAL;
-
-	bcdev->restrict_chg_en = val;
-	rc = __battery_psy_set_charge_current(bcdev, bcdev->restrict_chg_en ?
-			bcdev->restrict_fcc_ua : bcdev->thermal_fcc_ua);
-	if (rc < 0)
-		return rc;
-
-	return count;
+	/* Xiaomi ADSP treats BATT_CHG_CTRL_LIM as thermal level index (0..15), not uA */
+	return -EOPNOTSUPP;
 }
 
 static ssize_t restrict_chg_show(const struct class *c,
@@ -2445,28 +2415,15 @@ static ssize_t charging_enabled_store(const struct class *c,
 	if (kstrtobool(buf, &val))
 		return -EINVAL;
 
-	if (val) {
-		/*
-		 * Enable charging, i.e. set the restricted current back to
-		 * the thermal limit and unset the restriction boolean flag.
-		 */
-		rc = __battery_psy_set_charge_current(bcdev,
-				bcdev->thermal_fcc_ua);
-		if (rc < 0)
-			return rc;
-		bcdev->restrict_fcc_ua = bcdev->thermal_fcc_ua;
-		bcdev->restrict_chg_en = 0;
-	} else {
-		/*
-		 * Disable charging, i.e. set the restricted current to zero
-		 * and set the restriction boolean flag.
-		 */
-		rc = __battery_psy_set_charge_current(bcdev, 0 /* 0 uA */);
-		if (rc < 0)
-			return rc;
-		bcdev->restrict_fcc_ua = 0;
-		bcdev->restrict_chg_en = 1;
-	}
+	/*
+	 * Xiaomi ADSP treats BATT_CHG_CTRL_LIM as a thermal level index (0..15)
+	 * and crashes if given uA (e.g. 11500000). Use XM_PROP_INPUT_SUSPEND
+	 * instead (0 = charging enabled, 1 = charging suspended).
+	 */
+	rc = write_property_id(bcdev, &bcdev->psy_list[PSY_TYPE_XM],
+				XM_PROP_INPUT_SUSPEND, !val);
+	if (rc < 0)
+		return rc;
 
 	return count;
 }
@@ -2477,9 +2434,14 @@ static ssize_t charging_enabled_show(const struct class *c,
 {
 	struct battery_chg_dev *bcdev = container_of(c, struct battery_chg_dev,
 						battery_class);
-	bool val = !bcdev->restrict_chg_en && bcdev->restrict_fcc_ua;
+	struct psy_state *pst = &bcdev->psy_list[PSY_TYPE_XM];
+	int rc;
 
-	return scnprintf(buf, PAGE_SIZE, "%d\n", val);
+	rc = read_property_id(bcdev, pst, XM_PROP_INPUT_SUSPEND);
+	if (rc < 0)
+		return rc;
+
+	return scnprintf(buf, PAGE_SIZE, "%d\n", !pst->prop[XM_PROP_INPUT_SUSPEND]);
 }
 static CLASS_ATTR_RW(charging_enabled);
 
