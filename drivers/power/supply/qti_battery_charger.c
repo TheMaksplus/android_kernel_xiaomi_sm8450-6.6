@@ -2421,11 +2421,12 @@ static ssize_t charging_enabled_store(const struct class *c,
 
 	/*
 	 * Xiaomi ADSP treats BATT_CHG_CTRL_LIM as a thermal level index (0..15)
-	 * and crashes if given uA (e.g. 11500000). Use XM_PROP_INPUT_SUSPEND
-	 * instead (0 = charging enabled, 1 = charging suspended).
+	 * and crashes if given uA (e.g. 11500000). Use XM_PROP_NIGHT_CHARGING
+	 * instead (0 = normal charging, 1 = true hardware bypass charging:
+	 * ADSP sets FCC=0 / 0 mA battery current while powering via USB PD).
 	 */
 	rc = write_property_id(bcdev, &bcdev->psy_list[PSY_TYPE_XM],
-				XM_PROP_INPUT_SUSPEND, !val);
+				XM_PROP_NIGHT_CHARGING, !val);
 	if (rc < 0)
 		return rc;
 
@@ -2441,11 +2442,11 @@ static ssize_t charging_enabled_show(const struct class *c,
 	struct psy_state *pst = &bcdev->psy_list[PSY_TYPE_XM];
 	int rc;
 
-	rc = read_property_id(bcdev, pst, XM_PROP_INPUT_SUSPEND);
+	rc = read_property_id(bcdev, pst, XM_PROP_NIGHT_CHARGING);
 	if (rc < 0)
 		return rc;
 
-	return scnprintf(buf, PAGE_SIZE, "%d\n", !pst->prop[XM_PROP_INPUT_SUSPEND]);
+	return scnprintf(buf, PAGE_SIZE, "%d\n", !pst->prop[XM_PROP_NIGHT_CHARGING]);
 }
 static CLASS_ATTR_RW(charging_enabled);
 
