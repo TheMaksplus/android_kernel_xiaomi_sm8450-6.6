@@ -196,6 +196,9 @@ static int fts_set_vsync_mode(struct fts_ts_info *info, u32 fps);
 * Release all the touches in the linux input subsystem
 * @param info pointer to fts_ts_info which contains info about the device and its hw setup
 */
+static DEFINE_MUTEX(fts_vtouch_lock);
+static unsigned int fts_vtouch_mask;
+
 void release_all_touches(struct fts_ts_info *info)
 {
 	unsigned int type = MT_TOOL_FINGER;
@@ -204,6 +207,7 @@ void release_all_touches(struct fts_ts_info *info)
 	if (info->enable_touch_raw)
 		return;
 
+	mutex_lock(&fts_vtouch_lock);
 	for (i = 0; i < TOUCH_ID_MAX; i++) {
 #ifdef STYLUS_MODE
 		if (test_bit(i, &info->stylus_id))
@@ -216,7 +220,14 @@ void release_all_touches(struct fts_ts_info *info)
 		input_report_abs(info->input_dev, ABS_MT_TRACKING_ID, -1);
 		info->last_x[i] = info->last_y[i] = 0;
 	}
+	for (i = 0; i < 2; i++) {
+		input_mt_slot(info->input_dev, TOUCH_ID_MAX + i);
+		input_mt_report_slot_state(info->input_dev, MT_TOOL_FINGER, 0);
+		input_report_abs(info->input_dev, ABS_MT_TRACKING_ID, -1);
+	}
+	fts_vtouch_mask = 0;
 	input_sync(info->input_dev);
+	mutex_unlock(&fts_vtouch_lock);
 	notify_oneshot_sensor(ONESHOT_SENSOR_FOD_PRESS, 0);
 #ifdef CONFIG_FTS_BOOST
 	lpm_disable_for_dev(false, EVENT_INPUT);
@@ -3817,7 +3828,7 @@ static void fts_leave_pointer_event_handler(struct fts_ts_info *info,
 		return;
 	}
 	input_mt_report_slot_state(info->input_dev, tool, 0);
-	if (info->touch_id == 0) {
+	if (info->touch_id == 0 && fts_vtouch_mask == 0) {
 		input_report_key(info->input_dev, BTN_TOUCH, touch_condition);
 		if (!touch_condition)
 			input_report_key(info->input_dev, BTN_TOOL_FINGER, 0);
@@ -4464,6 +4475,7 @@ static void fts_ts_sleep_work(struct work_struct *work)
 			"Error (%d) while reading from FIFO in fts_event_handler",
 			error);
 	} else {
+		mutex_lock(&fts_vtouch_lock);
 		for (count = 0; count < events_remaining + 1; count++) {
 			evt_data = &data[count * FIFO_EVENT_SIZE];
 			if (pre_id[0] == EVT_ID_USER_REPORT &&
@@ -4486,8 +4498,9 @@ static void fts_ts_sleep_work(struct work_struct *work)
 				pre_id[2] = evt_data[2];
 			}
 		}
+		input_sync(info->input_dev);
+		mutex_unlock(&fts_vtouch_lock);
 	}
-	input_sync(info->input_dev);
 
 	pm_relax(info->dev);
 	fts_enableInterrupt();
@@ -5485,6 +5498,56 @@ static int fts_set_cur_value(void *private, enum touch_mode mode, int value)
 
 	schedule_work(&fts_info->switch_mode_work);
 
+	return 0;
+}
+
+static int fts_vtouch_report(void *private, int slot, int down, int x_pm, int y_pm)
+{
+	struct fts_ts_info *info = private;
+	int mt_slot, x, y;
+
+	if (!info || !info->input_dev || !info->board)
+		return -ENODEV;
+	if (slot < 0 || slot > 1)
+		return -EINVAL;
+	if (info->tp_pm_suspend || info->sensor_sleep)
+		return 0;
+
+	if (x_pm < 0)
+		x_pm = 0;
+	if (x_pm > 10000)
+		x_pm = 10000;
+	if (y_pm < 0)
+		y_pm = 0;
+	if (y_pm > 10000)
+		y_pm = 10000;
+
+	x = (x_pm * (info->board->x_max - 1)) / 10000;
+	y = (y_pm * (info->board->y_max - 1)) / 10000;
+	mt_slot = TOUCH_ID_MAX + slot;
+
+	mutex_lock(&fts_vtouch_lock);
+	input_mt_slot(info->input_dev, mt_slot);
+	if (down) {
+		fts_vtouch_mask |= BIT(slot);
+		input_mt_report_slot_state(info->input_dev, MT_TOOL_FINGER, 1);
+		input_report_key(info->input_dev, BTN_TOUCH, 1);
+		input_report_key(info->input_dev, BTN_TOOL_FINGER, 1);
+		input_report_abs(info->input_dev, ABS_MT_POSITION_X, x);
+		input_report_abs(info->input_dev, ABS_MT_POSITION_Y, y);
+		input_report_abs(info->input_dev, ABS_MT_TOUCH_MAJOR, 128);
+		input_report_abs(info->input_dev, ABS_MT_TOUCH_MINOR, 128);
+	} else {
+		fts_vtouch_mask &= ~BIT(slot);
+		input_mt_report_slot_state(info->input_dev, MT_TOOL_FINGER, 0);
+		input_report_abs(info->input_dev, ABS_MT_TRACKING_ID, -1);
+		if (info->touch_id == 0 && fts_vtouch_mask == 0) {
+			input_report_key(info->input_dev, BTN_TOUCH, 0);
+			input_report_key(info->input_dev, BTN_TOOL_FINGER, 0);
+		}
+	}
+	input_sync(info->input_dev);
+	mutex_unlock(&fts_vtouch_lock);
 	return 0;
 }
 
@@ -7355,7 +7418,7 @@ static int fts_probe(struct spi_device *client)
 	__set_bit(BTN_TOOL_FINGER, info->input_dev->keybit);
 	/*__set_bit(BTN_TOOL_PEN, info->input_dev->keybit);*/
 
-	input_mt_init_slots(info->input_dev, TOUCH_ID_MAX, INPUT_MT_DIRECT);
+	input_mt_init_slots(info->input_dev, TOUCH_ID_MAX + 2, INPUT_MT_DIRECT);
 
 	/*input_mt_init_slots(info->input_dev, TOUCH_ID_MAX); */
 
@@ -7620,6 +7683,7 @@ static int fts_probe(struct spi_device *client)
 
 	info->xiaomi_touch.set_mode_value = fts_set_cur_value;
 	info->xiaomi_touch.get_mode_value = fts_get_mode_value;
+	info->xiaomi_touch.vtouch_report = fts_vtouch_report;
 	info->xiaomi_touch.private = info;
 #ifdef CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI_SECONDARY
 	register_xiaomi_touch_client(TOUCH_ID_SECONDARY, &info->xiaomi_touch);

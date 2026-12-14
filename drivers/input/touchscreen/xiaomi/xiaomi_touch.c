@@ -430,9 +430,38 @@ static ssize_t touch_mode_store(struct device *dev,
 TOUCH_MODE_ATTR_RW(bump_sample_rate, TOUCH_MODE_REPORT_RATE);
 TOUCH_MODE_ATTR_RW(fod_finger_state, TOUCH_MODE_FOD_FINGER_STATE);
 
+static ssize_t vtouch_show(struct device *dev, struct device_attribute *attr,
+			   char *buf)
+{
+	return sysfs_emit(buf, "ok\n");
+}
+
+static ssize_t vtouch_store(struct device *dev, struct device_attribute *attr,
+			    const char *buf, size_t count)
+{
+	int slot = 0, down = 0, x_pm = 0, y_pm = 0;
+	struct xiaomi_touch_interface *iface = interfaces[TOUCH_ID_PRIMARY];
+	int ret;
+
+	if (!iface || !iface->vtouch_report)
+		return -ENODEV;
+
+	if (sscanf(buf, "%d %d %d %d", &slot, &down, &x_pm, &y_pm) != 4)
+		return -EINVAL;
+
+	ret = iface->vtouch_report(iface->private, slot, down, x_pm, y_pm);
+	if (ret < 0)
+		return ret;
+
+	return count;
+}
+
+static DEVICE_ATTR_RW(vtouch);
+
 static struct attribute *touch_mode_attrs[] = {
 	&touch_mode_attr_bump_sample_rate.dev_attr.attr,
 	&touch_mode_attr_fod_finger_state.dev_attr.attr,
+	&dev_attr_vtouch.attr,
 	NULL,
 };
 

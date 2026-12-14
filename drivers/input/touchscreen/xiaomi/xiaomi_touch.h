@@ -28,6 +28,7 @@ struct xiaomi_touch_interface {
 	 * Returns: The current value of the mode on success, or a negative error code on failure.
 	 */
 	int (*get_mode_value)(void *private, enum touch_mode mode);
+	int (*vtouch_report)(void *private, int slot, int down, int x_pm, int y_pm);
 
 	/*
 	 * Private data from the touchscreen driver.
