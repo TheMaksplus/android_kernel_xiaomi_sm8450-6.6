@@ -1244,6 +1244,11 @@ static struct attribute_group aw22xxx_attribute_group = {
 	.attrs = aw22xxx_attributes
 };
 
+static const struct attribute_group *aw22xxx_groups[] = {
+	&aw22xxx_attribute_group,
+	NULL
+};
+
 
 /******************************************************
  *
@@ -1284,22 +1289,14 @@ static int aw22xxx_parse_led_cdev (struct aw22xxx *aw22xxx, struct device_node *
 	INIT_WORK (&aw22xxx->task_work, aw22xxx_task_work);
 
 	aw22xxx->cdev.brightness_set = aw22xxx_set_brightness;
+	aw22xxx->cdev.groups = aw22xxx_groups;
 	ret = led_classdev_register (aw22xxx->dev, &aw22xxx->cdev);
 	if (ret) {
 		dev_err (aw22xxx->dev, "unable to register led ret=%d\n", ret);
 		goto free_pdata;
 	}
 
-	ret = sysfs_create_group (&aw22xxx->cdev.dev->kobj, &aw22xxx_attribute_group);
-	if (ret) {
-		dev_err (aw22xxx->dev, "led sysfs ret: %d\n", ret);
-		goto free_class;
-	}
-
 	return 0;
-
-free_class:
-	led_classdev_unregister (&aw22xxx->cdev);
 free_pdata:
 	return ret;
 }
