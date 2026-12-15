@@ -10,6 +10,7 @@
 #include <linux/input.h>
 #include <linux/workqueue.h>
 #include <linux/pinctrl/consumer.h>
+#include <linux/pm_wakeup.h>
 
 struct gk_button;
 
@@ -98,6 +99,7 @@ static void gk_work(struct work_struct *ws)
 static irqreturn_t gk_irq(int irq, void *data)
 {
 	struct gk_button *b = data;
+	pm_wakeup_event(b->parent->dev, 1000);
 	mod_delayed_work(system_wq, &b->dwork, msecs_to_jiffies(b->parent->debounce_ms));
 	return IRQ_HANDLED;
 }
@@ -209,8 +211,13 @@ static int xm_gamekey_probe(struct platform_device *pdev)
 				b->name, b);
 		if (ret) goto disable_vreg;
 
+		if (b->id == GK_KEY_L || b->id == GK_KEY_R)
+			enable_irq_wake(b->irq);
+
 		gk_report(b);
 	}
+
+	device_init_wakeup(&pdev->dev, true);
 
 	ret = input_register_device(ctx->input);
 	if (ret) goto disable_vreg;
@@ -229,9 +236,14 @@ static int xm_gamekey_remove(struct platform_device *pdev)
 	int i;
 	struct xm_gamekey *ctx = platform_get_drvdata(pdev);
 
-	for (i = 0; i < 4; i++)
-		if (ctx->btn[i])
+	for (i = 0; i < 4; i++) {
+		if (ctx->btn[i]) {
+			if (ctx->btn[i]->id == GK_KEY_L || ctx->btn[i]->id == GK_KEY_R)
+				disable_irq_wake(ctx->btn[i]->irq);
 			cancel_delayed_work_sync(&ctx->btn[i]->dwork);
+		}
+	}
+	device_init_wakeup(&pdev->dev, false);
 
 	if (ctx->st_suspend && !IS_ERR(ctx->pct))
 		pinctrl_select_state(ctx->pct, ctx->st_suspend);
