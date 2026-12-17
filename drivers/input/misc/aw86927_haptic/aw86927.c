@@ -1075,7 +1075,7 @@ static int aw86927_haptic_get_vbat(struct aw86927 *aw86927)
 		aw86927->vbat = AW86927_VBAT_MIN;
 		aw_info("%s vbat min limit = %dmV\n", __func__, aw86927->vbat);
 	}
-	aw_info("%s aw86927->vbat=%dmV, vbat_code=0x%02X\n", __func__,
+	aw_dbg("%s aw86927->vbat=%dmV, vbat_code=0x%02X\n", __func__,
 		aw86927->vbat, vbat_code);
 	aw86927_haptic_raminit(aw86927, false);
 	return 0;
@@ -1344,7 +1344,7 @@ static void aw86927_haptic_bst_mode_config(struct aw86927 *aw86927,
 				       AW86927_BIT_PLAYCFG1_BST_MODE);
 		break;
 	case AW86927_BST_MODE_BYPASS:
-		aw_info("%s haptic bst mode = bypass\n", __func__);
+		aw_dbg("%s haptic bst mode = bypass\n", __func__);
 		aw86927_i2c_write_bits(aw86927, AW86927_REG_PLAYCFG1,
 				       AW86927_BIT_PLAYCFG1_BST_MODE_MASK,
 				       AW86927_BIT_PLAYCFG1_BST_MODE_BYPASS);
@@ -1604,7 +1604,7 @@ static int aw86927_haptic_play_mode(struct aw86927 *aw86927,
 		aw86927_haptic_bst_mode_config(aw86927, AW86927_BST_MODE);
 		break;
 	case AW86927_RAM_LOOP_MODE:
-		aw_info("%s: enter ram loop mode\n", __func__);
+		aw_dbg("%s: enter ram loop mode\n", __func__);
 		aw86927->play_mode = AW86927_RAM_LOOP_MODE;
 		aw86927_i2c_write_bits(aw86927, AW86927_REG_PLAYCFG3,
 				       AW86927_BIT_PLAYCFG3_PLAY_MODE_MASK,
@@ -3609,7 +3609,7 @@ static int aw86927_haptic_effect_strength(struct aw86927 *aw86927)
 		aw86927->level = 0x1E; /*30*/
 #endif
 
-	aw_info("%s: aw86927->level =0x%x\n", __func__, aw86927->level);
+	aw_dbg("%s: aw86927->level =0x%x\n", __func__, aw86927->level);
 	return 0;
 }
 
