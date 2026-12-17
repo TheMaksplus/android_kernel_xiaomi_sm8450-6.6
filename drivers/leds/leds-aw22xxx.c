@@ -354,7 +354,7 @@ static void aw22xxx_task_work (struct work_struct *work)
 		aw22xxx_chip_enable (aw22xxx, true);
 		aw22xxx_mcu_enable (aw22xxx, true);
 
-		aw22xxx_imax_cfg (aw22xxx, (unsigned char) aw22xxx->imax);
+		aw22xxx_imax_cfg (aw22xxx, aw22xxx_imax_code[aw22xxx->imax]);
 		aw22xxx_led_display (aw22xxx);
 
 		aw22xxx_led_task0_cfg (aw22xxx, aw22xxx->task0);
@@ -362,6 +362,9 @@ static void aw22xxx_task_work (struct work_struct *work)
 		aw22xxx_mcu_reset (aw22xxx, false);
 	}
 }
+
+static int aw22xxx_hw_reset (struct aw22xxx *aw22xxx);
+static int aw22xxx_hw_off (struct aw22xxx *aw22xxx);
 
 static int aw22xxx_led_init (struct aw22xxx *aw22xxx)
 {
@@ -372,6 +375,8 @@ static int aw22xxx_led_init (struct aw22xxx *aw22xxx)
 	aw22xxx_imax_cfg (aw22xxx, aw22xxx_imax_code[aw22xxx->imax]);
 	aw22xxx_chip_enable (aw22xxx, false);
 	aw22xxx_sys_init(aw22xxx);
+	if (aw22xxx->effect == 0)
+		aw22xxx_hw_off (aw22xxx);
 	pr_info ("%s: exit\n", __func__);
 
 	return 0;
@@ -403,11 +408,24 @@ static void aw22xxx_cfg_loaded (const struct firmware *cont, void *context)
 
 	pr_info ("%s: loaded %s - size: %zu\n", __func__, aw22xxx_cfg_name[aw22xxx->effect], cont ? cont->size : 0);
 
-	for (i = 0; i < cont->size; i += 2) {
+	if (gpio_is_valid (aw22xxx->reset_gpio) && !gpio_get_value (aw22xxx->reset_gpio)) {
+		if (aw22xxx->effect == 0) {
+			release_firmware (cont);
+			mutex_unlock (&aw22xxx->cfg_lock);
+			return;
+		}
+		aw22xxx_hw_reset (aw22xxx);
+	}
+
+	for (i = 0; i + 1 < cont->size; i += 2) {
 		if (*(cont->data + i) == 0xff) {
 			page = *(cont->data + i + 1);
 		}
-		if (aw22xxx->cfg == 1) {
+		if (page == AW22XXX_REG_PAGE0 && *(cont->data + i) == REG_IMAX) {
+			reg_val = aw22xxx_imax_code[aw22xxx->imax];
+			aw22xxx_i2c_write (aw22xxx, REG_IMAX, reg_val);
+			pr_debug ("%s: addr:0x%02x, data:0x%02x (user imax)\n", __func__, REG_IMAX, reg_val);
+		} else if (aw22xxx->cfg == 1) {
 			aw22xxx_i2c_write (aw22xxx, *(cont->data + i), *(cont->data + i + 1));
 			pr_debug ("%s: addr:0x%02x, data:0x%02x\n", __func__, *(cont->data + i), *(cont->data + i + 1));
 		} else {
@@ -450,11 +468,18 @@ static void aw22xxx_cfg_loaded (const struct firmware *cont, void *context)
 			/* gcr chip enable delay */
 			if ((reg_addr == REG_GCR) && ((reg_val & BIT_GCR_CHIPEN_ENABLE) == BIT_GCR_CHIPEN_ENABLE)) {
 				msleep (2);
+				if (aw22xxx->effect != 0) {
+					aw22xxx_i2c_write (aw22xxx, REG_IMAX, aw22xxx_imax_code[aw22xxx->imax]);
+				}
 			}
 		}
 	}
 
 	release_firmware (cont);
+
+	if (aw22xxx->effect == 0) {
+		aw22xxx_hw_off (aw22xxx);
+	}
 
 	pr_info ("%s: cfg update complete\n", __func__);
 	mutex_unlock (&aw22xxx->cfg_lock);
@@ -1054,12 +1079,13 @@ static ssize_t aw22xxx_cfg_show (struct device *dev, struct device_attribute *at
 
 static ssize_t aw22xxx_effect_store (struct device *dev, struct device_attribute *attr, const char *buf, size_t len)
 {
-	unsigned int databuf[1];
+	unsigned int databuf[1] = { 0 };
 	struct led_classdev *led_cdev = dev_get_drvdata (dev);
 	struct aw22xxx *aw22xxx = container_of (led_cdev, struct aw22xxx, cdev);
 
-	sscanf (buf, "%d", &databuf[0]);
-	pr_info ("%s: enter, effect value is %d \n", __func__, databuf[0]);
+	if (sscanf (buf, "%u", &databuf[0]) != 1 || databuf[0] >= ARRAY_SIZE (aw22xxx_cfg_name))
+		return -EINVAL;
+	pr_info ("%s: enter, effect value is %u \n", __func__, databuf[0]);
 
 	aw22xxx->effect = databuf[0];
 
@@ -1079,21 +1105,23 @@ static ssize_t aw22xxx_effect_show (struct device *dev, struct device_attribute 
 
 static ssize_t aw22xxx_imax_store (struct device *dev, struct device_attribute *attr, const char *buf, size_t len)
 {
-	unsigned int databuf[1];
+	unsigned int databuf[1] = { 0 };
 	struct led_classdev *led_cdev = dev_get_drvdata (dev);
 	struct aw22xxx *aw22xxx = container_of (led_cdev, struct aw22xxx, cdev);
 
-	sscanf (buf, "%d", &databuf[0]);
-	pr_info ("%s: enter, imax index value is %d, imax value is %s\n", __func__, databuf[0], aw22xxx_imax_name[databuf[0]]);
+	if (sscanf (buf, "%u", &databuf[0]) != 1)
+		return -EINVAL;
 
 	if (databuf[0] > AW22XXX_IMAX_LIMIT) {
 		pr_err ("aw22xxx imax set: More than AW22XXX_IMAX_LIMIT, Reset IMAX to 20mA \n");
 		databuf[0] = AW22XXX_IMAX_LIMIT; //LIMIT IMAX 20MA
 	}
+	pr_info ("%s: enter, imax index value is %u, imax value is %s\n", __func__, databuf[0], aw22xxx_imax_name[databuf[0]]);
 
 	aw22xxx->imax = databuf[0];
 
-	aw22xxx_imax_cfg (aw22xxx, aw22xxx_imax_code[aw22xxx->imax]);
+	if (!gpio_is_valid (aw22xxx->reset_gpio) || gpio_get_value (aw22xxx->reset_gpio))
+		aw22xxx_imax_cfg (aw22xxx, aw22xxx_imax_code[aw22xxx->imax]);
 
 	return len;
 }
@@ -1115,12 +1143,13 @@ static ssize_t aw22xxx_imax_show (struct device *dev, struct device_attribute *a
 
 static ssize_t aw22xxx_rgb_store (struct device *dev, struct device_attribute *attr, const char *buf, size_t len)
 {
-	unsigned int databuf[2];
+	unsigned int databuf[2] = { 0, 0 };
 	struct led_classdev *led_cdev = dev_get_drvdata (dev);
 	struct aw22xxx *aw22xxx = container_of (led_cdev, struct aw22xxx, cdev);
 
-	sscanf (buf, "%x %x", &databuf[0], &databuf[1]);
-	pr_info ("%s: enter, rgb index value is %d , rgb value is %x\n", __func__, databuf[0], databuf[1]);
+	if (sscanf (buf, "%x %x", &databuf[0], &databuf[1]) != 2 || databuf[0] >= AW22XXX_RGB_MAX)
+		return -EINVAL;
+	pr_debug ("%s: enter, rgb index value is %u , rgb value is %x\n", __func__, databuf[0], databuf[1]);
 	aw22xxx->rgb[databuf[0]] = databuf[1];
 
 	return len;
@@ -1141,11 +1170,12 @@ static ssize_t aw22xxx_rgb_show (struct device *dev, struct device_attribute *at
 
 static ssize_t aw22xxx_task0_store (struct device *dev, struct device_attribute *attr, const char *buf, size_t len)
 {
-	unsigned int databuf[1];
+	unsigned int databuf[1] = { 0 };
 	struct led_classdev *led_cdev = dev_get_drvdata (dev);
 	struct aw22xxx *aw22xxx = container_of (led_cdev, struct aw22xxx, cdev);
 
-	sscanf (buf, "%x", &databuf[0]);
+	if (sscanf (buf, "%x", &databuf[0]) != 1)
+		return -EINVAL;
 	aw22xxx->task0 = databuf[0];
 	schedule_work (&aw22xxx->task_work);
 
@@ -1165,11 +1195,12 @@ static ssize_t aw22xxx_task0_show(struct device *dev, struct device_attribute *a
 
 static ssize_t aw22xxx_task1_store(struct device *dev, struct device_attribute *attr, const char *buf, size_t len)
 {
-	unsigned int databuf[1];
+	unsigned int databuf[1] = { 0 };
 	struct led_classdev *led_cdev = dev_get_drvdata(dev);
 	struct aw22xxx *aw22xxx = container_of (led_cdev, struct aw22xxx, cdev);
 
-	sscanf (buf, "%x", &databuf[0]);
+	if (sscanf (buf, "%x", &databuf[0]) != 1)
+		return -EINVAL;
 	aw22xxx->task1 = databuf[0];
 
 	return len;

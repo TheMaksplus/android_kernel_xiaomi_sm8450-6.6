@@ -175,7 +175,7 @@ int aw86927_i2c_reads(struct aw86927 *aw86927, unsigned char reg_addr,
 
 static void aw86927_select_edge_int_mode(struct aw86927 *aw86927)
 {
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	/* edge int mode */
 	aw86927_i2c_write_bits(aw86927, AW86927_REG_SYSCTRL4,
 			       AW86927_BIT_SYSCTRL4_INT_MODE_MASK,
@@ -186,7 +186,7 @@ static void aw86927_select_edge_int_mode(struct aw86927 *aw86927)
 }
 static int aw86927_set_cont_wait_num(struct aw86927 *aw86927, unsigned char val)
 {
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	aw86927_i2c_write(aw86927, AW86927_REG_CONTCFG4, val);
 	return 0;
 }
@@ -195,7 +195,7 @@ static int aw86927_set_cont_drv_lvl(struct aw86927 *aw86927,
 				    unsigned char drv1_lvl,
 				    unsigned char drv2_lvl)
 {
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	aw86927_i2c_write_bits(aw86927, AW86927_REG_CONTCFG6,
 			       AW86927_BIT_CONTCFG6_DRV1_LVL_MASK, drv1_lvl);
 	aw86927_i2c_write(aw86927, AW86927_REG_CONTCFG7, drv2_lvl);
@@ -206,7 +206,7 @@ static int aw86927_set_cont_drv_time(struct aw86927 *aw86927,
 				     unsigned char drv1_time,
 				     unsigned char drv2_time)
 {
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	aw86927_i2c_write(aw86927, AW86927_REG_CONTCFG8, drv1_time);
 	aw86927_i2c_write(aw86927, AW86927_REG_CONTCFG9, drv2_time);
 	return 0;
@@ -214,7 +214,7 @@ static int aw86927_set_cont_drv_time(struct aw86927 *aw86927,
 
 static int aw86927_set_cont_brk_time(struct aw86927 *aw86927, unsigned char val)
 {
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	aw86927_i2c_write(aw86927, AW86927_REG_CONTCFG10, val);
 	return 0;
 }
@@ -236,7 +236,7 @@ static int aw86927_is_enter_standby(struct aw86927 *aw86927)
 
 static void aw86927_force_enter_standby(struct aw86927 *aw86927)
 {
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	aw86927_i2c_write_bits(aw86927, AW86927_REG_SYSCTRL3,
 			       AW86927_BIT_SYSCTRL3_STANDBY_MASK,
 			       AW86927_BIT_SYSCTRL3_STANDBY_ON);
@@ -254,11 +254,11 @@ static int aw86927_haptic_wait_enter_standby(struct aw86927 *aw86927,
 	while (cnt) {
 		ret = aw86927_is_enter_standby(aw86927);
 		if (!ret) {
-			aw_info("%s: entered standby!\n", __func__);
+			aw_dbg("%s: entered standby!\n", __func__);
 			break;
 		}
 		cnt--;
-		aw_info("%s: wait for standby\n", __func__);
+		aw_dbg("%s: wait for standby\n", __func__);
 
 		usleep_range(2000, 2500);
 	}
@@ -269,7 +269,7 @@ static int aw86927_haptic_wait_enter_standby(struct aw86927 *aw86927,
 
 static void aw86927_haptic_auto_break_mode(struct aw86927 *aw86927, bool flag)
 {
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	if (flag) {
 		aw86927_i2c_write_bits(aw86927, AW86927_REG_PLAYCFG3,
 				       AW86927_BIT_PLAYCFG3_BRK_EN_MASK,
@@ -288,7 +288,7 @@ static int aw86927_haptic_read_lra_f0(struct aw86927 *aw86927)
 	unsigned int f0_reg = 0;
 	unsigned long f0_tmp = 0;
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	/* F_LRA_F0_H */
 	ret = aw86927_i2c_read(aw86927, AW86927_REG_CONTCFG14, &reg_val);
 	f0_reg = (f0_reg | reg_val) << 8;
@@ -311,7 +311,7 @@ static int aw86927_haptic_read_lra_f0(struct aw86927 *aw86927)
 
 static void aw86927_haptic_f0_detect(struct aw86927 *aw86927, bool flag)
 {
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	if (flag) {
 		aw86927_i2c_write_bits(aw86927, AW86927_REG_CONTCFG1,
 				       AW86927_BIT_CONTCFG1_EN_F0_DET_MASK,
@@ -325,7 +325,7 @@ static void aw86927_haptic_f0_detect(struct aw86927 *aw86927, bool flag)
 
 static void aw86927_haptic_trig1_param_init(struct aw86927 *aw86927)
 {
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 
 	aw86927->trig[0].trig_level = aw86927->info.trig_config[0];
 	aw86927->trig[0].trig_polar = aw86927->info.trig_config[1];
@@ -339,7 +339,7 @@ static void aw86927_haptic_trig1_param_init(struct aw86927 *aw86927)
 
 static void aw86927_haptic_trig2_param_init(struct aw86927 *aw86927)
 {
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 
 	aw86927->trig[1].trig_level = aw86927->info.trig_config[8 + 0];
 	aw86927->trig[1].trig_polar = aw86927->info.trig_config[8 + 1];
@@ -353,7 +353,7 @@ static void aw86927_haptic_trig2_param_init(struct aw86927 *aw86927)
 
 static void aw86927_haptic_trig3_param_init(struct aw86927 *aw86927)
 {
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	aw86927->trig[2].trig_level = aw86927->info.trig_config[16 + 0];
 	aw86927->trig[2].trig_polar = aw86927->info.trig_config[16 + 1];
 	aw86927->trig[2].pos_enable = aw86927->info.trig_config[16 + 2];
@@ -366,7 +366,7 @@ static void aw86927_haptic_trig3_param_init(struct aw86927 *aw86927)
 
 static void aw86927_haptic_trig1_param_config(struct aw86927 *aw86927)
 {
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	if (aw86927->trig[0].trig_level) {
 		aw86927_i2c_write_bits(aw86927, AW86927_REG_TRGCFG7,
 				       AW86927_BIT_TRGCFG7_TRG1_MODE_MASK,
@@ -437,7 +437,7 @@ static void aw86927_haptic_trig1_param_config(struct aw86927 *aw86927)
 
 static void aw86927_haptic_trig2_param_config(struct aw86927 *aw86927)
 {
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	if (aw86927->trig[1].trig_level) {
 		aw86927_i2c_write_bits(aw86927, AW86927_REG_TRGCFG7,
 				       AW86927_BIT_TRGCFG7_TRG2_MODE_MASK,
@@ -508,7 +508,7 @@ static void aw86927_haptic_trig2_param_config(struct aw86927 *aw86927)
 
 static void aw86927_haptic_trig3_param_config(struct aw86927 *aw86927)
 {
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	if (aw86927->trig[2].trig_level) {
 		aw86927_i2c_write_bits(aw86927, AW86927_REG_TRGCFG8,
 				       AW86927_BIT_TRGCFG8_TRG3_MODE_MASK,
@@ -635,7 +635,7 @@ static int aw86927_set_fifo_addr(struct aw86927 *aw86927)
 	unsigned int af_addr_h = 0;
 	unsigned int af_addr_l = 0;
 
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	base_addr = aw86927->ram.base_addr;
 	ae_addr_h = ((base_addr >> 1) >> 4) & 0xF0;
 	ae_addr_l = (base_addr >> 1) & 0x00FF;
@@ -670,7 +670,7 @@ static int aw86927_get_fifo_addr(struct aw86927 *aw86927)
 *	|_ _ _ _AF-12BIT_ _ _ _AE-12BIT|
 */
 
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	aw86927_i2c_read(aw86927, AW86927_REG_RTPCFG3, &reg_val);
 	temp = ((reg_val & 0x0f) << 24) | ((reg_val & 0xf0) << 4);
 	aw86927_i2c_read(aw86927, AW86927_REG_RTPCFG4, &reg_val);
@@ -689,7 +689,7 @@ static int aw86927_write_ram_data(struct aw86927 *aw86927,
 	int i = 0;
 	int len = 0;
 
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	i = aw86927->ram.ram_shift;
 	aw86927_set_base_addr(aw86927);
 	while (i < aw86927_cont->len) {
@@ -716,7 +716,7 @@ static int aw86927_set_base_addr(struct aw86927 *aw86927)
 {
 	int ret = -1;
 
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	if (!aw86927->ram.base_addr) {
 		aw_err("%s:aw86927 ram base addr is error\n", __func__);
 		return ret;
@@ -738,7 +738,7 @@ static int aw86927_set_base_addr(struct aw86927 *aw86927)
 
 static void aw86927_haptic_raminit(struct aw86927 *aw86927, bool flag)
 {
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	if (flag) {
 		aw86927_i2c_write_bits(aw86927, AW86927_REG_SYSCTRL3,
 				       AW86927_BIT_SYSCTRL3_EN_RAMINIT_MASK,
@@ -770,7 +770,7 @@ static int aw86927_check_ram_data(struct aw86927 *aw86927,
 
 static int aw86927_haptic_cont_play(struct aw86927 *aw86927)
 {
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 
 	/* work mode */
 	aw86927_haptic_play_mode(aw86927, AW86927_CONT_MODE);
@@ -797,7 +797,7 @@ void aw86927_interrupt_setup(struct aw86927 *aw86927)
 {
 	unsigned char reg_val = 0;
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 
 	aw86927_i2c_read(aw86927, AW86927_REG_SYSINT, &reg_val);
 
@@ -879,7 +879,7 @@ static int aw86927_haptic_read_cont_f0(struct aw86927 *aw86927)
 	unsigned int f0_reg = 0;
 	unsigned long f0_tmp = 0;
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	ret = aw86927_i2c_read(aw86927, AW86927_REG_CONTCFG16, &reg_val);
 	f0_reg = (f0_reg | reg_val) << 8;
 	ret = aw86927_i2c_read(aw86927, AW86927_REG_CONTCFG17, &reg_val);
@@ -899,7 +899,7 @@ static int aw86927_haptic_read_cont_f0(struct aw86927 *aw86927)
 static int aw86927_haptic_vbat_mode_config(struct aw86927 *aw86927,
 					   unsigned char flag)
 {
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	if (flag == AW86927_VBAT_HW_ADJUST_MODE) {
 		aw86927_i2c_write_bits(aw86927, AW86927_REG_VBATCTRL,
 				       AW86927_BIT_VBATCTRL_VBAT_MODE_MASK,
@@ -918,7 +918,7 @@ static int aw86927_haptic_cont_get_f0(struct aw86927 *aw86927)
 	unsigned char reg_val = 0;
 	unsigned char brk_en_default = 0;
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	aw86927->f0 = aw86927->info.f0_pre;
 	/* enter standby mode */
 	aw86927_haptic_stop(aw86927);
@@ -992,11 +992,11 @@ static void aw86927_haptic_upload_lra(struct aw86927 *aw86927,
 			  AW86927_BIT_TMCFG_TM_UNLOCK);
 	switch (flag) {
 	case AW86927_WRITE_ZERO:
-		aw_info("%s write zero to trim_lra!\n", __func__);
+		aw_dbg("%s write zero to trim_lra!\n", __func__);
 		aw86927_i2c_write(aw86927, AW86927_REG_ANACFG20, 0x00);
 		break;
 	case AW86927_F0_CALI:
-		aw_info("%s write f0_calib_data to trim_lra = 0x%02X\n",
+		aw_dbg("%s write f0_calib_data to trim_lra = 0x%02X\n",
 			__func__, aw86927->f0_calib_data);
 		aw86927_i2c_write(aw86927, AW86927_REG_ANACFG20,
 				  (char)aw86927->f0_calib_data);
@@ -1030,7 +1030,7 @@ static unsigned int aw86927_haptic_get_theory_time(struct aw86927 *aw86927)
 	unsigned int fre_val = 0;
 	unsigned int theory_time = 0;
 
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	aw86927_i2c_read(aw86927, AW86927_REG_SYSCTRL4, &reg_val);
 	fre_val = (reg_val & 0x03) >> 5;
 
@@ -1048,7 +1048,7 @@ static int aw86927_haptic_get_vbat(struct aw86927 *aw86927)
 	unsigned char reg_val = 0;
 	unsigned int vbat_code = 0;
 
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	aw86927_haptic_stop(aw86927);
 	aw86927_haptic_raminit(aw86927, true);
 	aw86927_i2c_write_bits(aw86927, AW86927_REG_DETCFG2,
@@ -1124,7 +1124,7 @@ static int aw86927_haptic_get_lra_resistance(struct aw86927 *aw86927)
 	unsigned int lra_code = 0;
 	unsigned char d2s_gain = 0;
 
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	aw86927_haptic_raminit(aw86927, true);
 	aw86927_haptic_stop(aw86927);
 	aw86927_i2c_write_bits(aw86927, AW86927_REG_DETCFG2,
@@ -1166,7 +1166,7 @@ void aw86927_vibrate_params_init(struct aw86927 *aw86927)
 	unsigned char i = 0;
 	unsigned char reg_val = 0;
 
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	aw86927->activate_mode = aw86927->info.mode;
 	aw86927->ram_vbat_comp = AW86927_RAM_VBAT_COMP_ENABLE;
 	aw86927_i2c_read(aw86927, AW86927_REG_WAVCFG1, &reg_val);
@@ -1191,7 +1191,7 @@ static enum hrtimer_restart qti_hap_stop_timer(struct hrtimer *timer)
 		container_of(timer, struct aw86927, stop_timer);
 	int rc;
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	aw86927->play.length_us = 0;
 	rc = aw86927_i2c_write(aw86927, AW86927_REG_PLAYCFG4,
 			       AW86927_BIT_PLAYCFG4_STOP_ON);
@@ -1207,7 +1207,7 @@ static enum hrtimer_restart qti_hap_disable_timer(struct hrtimer *timer)
 		container_of(timer, struct aw86927, hap_disable_timer);
 	int rc;
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	rc = aw86927_i2c_write(aw86927, AW86927_REG_PLAYCFG4,
 			       AW86927_BIT_PLAYCFG4_STOP_ON);
 	if (rc < 0)
@@ -1218,7 +1218,7 @@ static enum hrtimer_restart qti_hap_disable_timer(struct hrtimer *timer)
 
 static void aw86927_haptic_misc_para_init(struct aw86927 *aw86927)
 {
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 
 	aw86927->f0_cali_status = true;
 	aw86927->rtp_routine_on = 0;
@@ -1305,7 +1305,7 @@ static void aw86927_haptic_misc_para_init(struct aw86927 *aw86927)
 static int aw86927_haptic_set_bst_peak_cur(struct aw86927 *aw86927,
 					   unsigned char peak_cur)
 {
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	/* Unlock register */
 	aw86927_i2c_write(aw86927, AW86927_REG_TMCFG,
 			  AW86927_BIT_TMCFG_TM_UNLOCK);
@@ -1334,11 +1334,11 @@ static int aw86927_trig_config(struct aw86927 *aw86927)
 static void aw86927_haptic_bst_mode_config(struct aw86927 *aw86927,
 					   unsigned char mode)
 {
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	aw86927->bst_mode = mode;
 	switch (mode) {
 	case AW86927_BST_MODE:
-		aw_info("%s haptic bst mode = bst\n", __func__);
+		aw_dbg("%s haptic bst mode = bst\n", __func__);
 		aw86927_i2c_write_bits(aw86927, AW86927_REG_PLAYCFG1,
 				       AW86927_BIT_PLAYCFG1_BST_MODE_MASK,
 				       AW86927_BIT_PLAYCFG1_BST_MODE);
@@ -1371,7 +1371,7 @@ static int aw86927_haptic_set_bst_vol(struct aw86927 *aw86927,
 
 static int aw86927_haptic_set_pwm(struct aw86927 *aw86927, unsigned char mode)
 {
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	switch (mode) {
 	case AW86927_PWM_48K:
 		aw86927_i2c_write_bits(aw86927, AW86927_REG_SYSCTRL4,
@@ -1398,7 +1398,7 @@ static int aw86927_haptic_swicth_motor_protect_config(struct aw86927 *aw86927,
 						      unsigned char addr,
 						      unsigned char val)
 {
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	if (addr == 1) {
 		aw86927_i2c_write_bits(aw86927, AW86927_REG_PWMCFG2,
 				       AW86927_BIT_PWMCFG2_PRCT_MODE_MASK,
@@ -1436,7 +1436,7 @@ static int aw86927_get_prctmode(struct aw86927 *aw86927)
 	unsigned char reg_val = 0;
 	int prctmode = 0;
 
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	aw86927_i2c_read(aw86927, AW86927_REG_PWMCFG2, &reg_val);
 	prctmode = (int)(reg_val & 0x08);
 
@@ -1448,7 +1448,7 @@ static int aw86927_haptic_auto_bst_enable(struct aw86927 *aw86927,
 {
 	aw86927->auto_boost = flag;
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	if (flag) {
 		aw86927_i2c_write_bits(aw86927, AW86927_REG_PLAYCFG3,
 				       AW86927_BIT_PLAYCFG3_AUTO_BST_MASK,
@@ -1472,8 +1472,9 @@ static void aw86927_haptic_set_gain(struct aw86927 *aw86927, unsigned char gain)
 
 	aw_dbg("%s enter!\n", __func__);
 	tzd = thermal_zone_get_zone_by_name(type);
-	ret = thermal_zone_get_temp(tzd, &temp);
-	aw_info("The temperature:%d,return value:%d\n", temp, ret);
+	if (!IS_ERR_OR_NULL(tzd))
+		ret = thermal_zone_get_temp(tzd, &temp);
+	aw_dbg("The temperature:%d,return value:%d\n", temp, ret);
 	if (aw86927->ram_vbat_comp == AW86927_RAM_VBAT_COMP_ENABLE) {
 		aw86927_haptic_get_vbat(aw86927);
 		aw_dbg("%s: aw86927->vbat(%dmV) VBAT_REFER(%dmv)\n", __func__,
@@ -1484,7 +1485,7 @@ static void aw86927_haptic_set_gain(struct aw86927 *aw86927, unsigned char gain)
 			aw_dbg("%s comp gain limit is %d\n", __func__,
 			       comp_gain);
 		}
-		aw_info("%s: enable vbat comp, level = %x comp level = %x",
+		aw_dbg("%s: enable vbat comp, level = %x comp level = %x",
 			__func__, gain, comp_gain);
 		if (aw86927->effect_id == 10 && ret == 0 && temp < 0) {
 			comp_gain = 2 * (int)comp_gain / 3;
@@ -1508,7 +1509,7 @@ static void aw86927_haptic_set_gain(struct aw86927 *aw86927, unsigned char gain)
 static int aw86927_haptic_set_wav_seq(struct aw86927 *aw86927,
 				      unsigned char wav, unsigned char seq)
 {
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	aw86927_i2c_write(aw86927, AW86927_REG_WAVCFG1 + wav, seq);
 	return 0;
 }
@@ -1516,7 +1517,7 @@ static int aw86927_haptic_set_wav_seq(struct aw86927 *aw86927,
 static int aw86927_haptic_get_wav_seq(struct aw86927 *aw86927,
 				      unsigned char wav, unsigned char *seq)
 {
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	aw86927_i2c_read(aw86927, AW86927_REG_WAVCFG1 + wav, seq);
 	return 0;
 }
@@ -1526,7 +1527,7 @@ static int aw86927_haptic_set_wav_loop(struct aw86927 *aw86927,
 {
 	unsigned char tmp = 0;
 
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	if (wav % 2) {
 		tmp = loop << 0;
 		aw86927_i2c_write_bits(aw86927, AW86927_REG_WAVCFG9 + (wav / 2),
@@ -1544,7 +1545,7 @@ static int aw86927_haptic_get_wav_loop(struct aw86927 *aw86927,
 {
 	unsigned char tmp = 0;
 
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	if (wav % 2) {
 		aw86927_i2c_read(aw86927, AW86927_REG_WAVCFG9 + (wav / 2),
 				 &tmp);
@@ -1576,7 +1577,7 @@ static void aw86927_haptic_play_go(struct aw86927 *aw86927)
 static void aw86927_haptic_set_repeat_wav_seq(struct aw86927 *aw86927,
 					      unsigned char seq)
 {
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	aw86927_haptic_set_wav_seq(aw86927, 0x00, seq);
 	aw86927_haptic_set_wav_loop(aw86927, 0x00,
 				    AW86927_BIT_WAVLOOP_INIFINITELY);
@@ -1589,12 +1590,12 @@ static int aw86927_haptic_play_mode(struct aw86927 *aw86927,
 
 	switch (play_mode) {
 	case AW86927_STANDBY_MODE:
-		aw_info("%s: enter standby mode\n", __func__);
+		aw_dbg("%s: enter standby mode\n", __func__);
 		aw86927->play_mode = AW86927_STANDBY_MODE;
 		aw86927_haptic_stop(aw86927);
 		break;
 	case AW86927_RAM_MODE:
-		aw_info("%s: enter ram mode\n", __func__);
+		aw_dbg("%s: enter ram mode\n", __func__);
 		aw86927->play_mode = AW86927_RAM_MODE;
 		aw86927_i2c_write_bits(aw86927, AW86927_REG_PLAYCFG3,
 				       AW86927_BIT_PLAYCFG3_PLAY_MODE_MASK,
@@ -1649,7 +1650,7 @@ static int aw86927_haptic_stop(struct aw86927 *aw86927)
 {
 	int ret = 0;
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	aw86927->play_mode = AW86927_STANDBY_MODE;
 
 	aw86927_i2c_write(aw86927, AW86927_REG_PLAYCFG4,
@@ -1670,7 +1671,7 @@ static int aw86927_haptic_get_ram_number(struct aw86927 *aw86927)
 	unsigned char ram_data[3];
 	unsigned int first_wave_addr = 0;
 
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	if (!aw86927->ram_init) {
 		aw_err("%s: ram init faild, ram_num = 0!\n", __func__);
 		return -EPERM;
@@ -1704,7 +1705,7 @@ static int aw86927_haptic_get_rtp_data(struct aw86927 *aw86927)
 	const struct firmware *rtp_file;
 	int ret = 0;
 
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	ret = request_firmware(&rtp_file, awinic_rtp_name[0], aw86927->dev);
 	if (ret < 0) {
 		aw_err("%s: failed to read %s\n", __func__, awinic_rtp_name[0]);
@@ -1742,7 +1743,7 @@ static int aw86927_rtp_osc_calibration(struct aw86927 *aw86927)
 	aw86927->rtp_cnt = 0;
 	aw86927->timeval_flags = 1;
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	ret = aw86927_haptic_get_rtp_data(aw86927);
 	if (ret < 0)
 		return ret;
@@ -1817,7 +1818,7 @@ static int aw86927_osc_trim_calculation(struct aw86927 *aw86927,
 	/*0.1 percent below no need to calibrate */
 	unsigned int osc_cali_threshold = 10;
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	if (theory_time == real_time) {
 		aw_info("%s theory_time == real_time: %ld, no need to calibrate!\n",
 			__func__, real_time);
@@ -1873,7 +1874,7 @@ static void aw86927_calculate_cali_step(struct aw86927 *aw86927)
 	int f0_cali_step = 0;
 	unsigned char reg_val = 0;
 
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	f0_cali_step = 100000 * ((int)aw86927->f0 - (int)aw86927->info.f0_pre) /
 		       ((int)aw86927->f0 * 24);
 	aw_info("%s f0_cali_step = %d\n", __func__, f0_cali_step);
@@ -1905,7 +1906,7 @@ static int aw86927_rtp_trim_lra_calibration(struct aw86927 *aw86927)
 	unsigned int theory_time = 0;
 	unsigned int lra_trim_code = 0;
 
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	theory_time = aw86927_haptic_get_theory_time(aw86927);
 
 	aw_info("%s microsecond:%ld  theory_time = %d\n", __func__,
@@ -1926,7 +1927,7 @@ static int aw86927_haptic_is_within_cali_range(struct aw86927 *aw86927)
 	unsigned int f0_cali_max = 0;
 	int ret = 0;
 
-	aw_info("%s enter!\n", __func__);
+	aw_dbg("%s enter!\n", __func__);
 	f0_cali_min = aw86927->info.f0_pre *
 		      (100 - aw86927->info.f0_cali_percen) / 100;
 	f0_cali_max = aw86927->info.f0_pre *
@@ -1948,7 +1949,7 @@ static int aw86927_haptic_f0_calibration(struct aw86927 *aw86927)
 {
 	int ret = 0;
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 
 	if (aw86927_haptic_cont_get_f0(aw86927)) {
 		aw_err("%s get f0 error, user defafult f0\n", __func__);
@@ -3179,7 +3180,7 @@ static ssize_t aw86927_nv_flag_show(struct device *dev,
 	struct aw86927 *aw86927 = awinic->aw86927;
 	ssize_t len = 0;
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	len += snprintf(buf + len, PAGE_SIZE - len, "nv_flag=%d\n",
 			aw86927->nv_flag);
 	aw_info("The cat's nv_flag:%d\n", aw86927->nv_flag);
@@ -3196,7 +3197,7 @@ static ssize_t aw86927_nv_flag_store(struct device *dev,
 	int rc = 0;
 	aw86927->nv_flag = 0;
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	rc = kstrtouint(buf, 0, &val);
 	if (rc < 0)
 		return rc;
@@ -3688,7 +3689,7 @@ static void aw86927_haptic_audio_work_routine(struct work_struct *work)
 		container_of(work, struct aw86927, haptic_audio.work);
 	int rtp_is_going_on = 0;
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 
 	mutex_lock(&aw86927->haptic_audio.lock);
 	/* rtp mode jump */
@@ -3755,7 +3756,7 @@ static void aw86927_haptic_audio_work_routine(struct work_struct *work)
 
 static void aw86927_haptic_audio_init(struct aw86927 *aw86927)
 {
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 
 	aw86927->haptic_audio.delay_val = 1;
 	aw86927->haptic_audio.timer_val = 21318;
@@ -3778,7 +3779,7 @@ static int aw86927_container_update(struct aw86927 *aw86927,
 	unsigned char ram_data[AW_RAMDATA_RD_BUFFER_SIZE] = { 0 };
 #endif
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	mutex_lock(&aw86927->lock);
 	aw86927->ram.baseaddr_shift = 2;
 	aw86927->ram.ram_shift = 4;
@@ -3835,7 +3836,7 @@ static void aw86927_ram_loaded(const struct firmware *cont, void *context)
 	int ret = 0;
 	unsigned short check_sum = 0;
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	if (aw86927->nv_flag == 1) {
 		if (!cont) {
 			aw_err("%s: failed to read %s\n", __func__,
@@ -3903,7 +3904,7 @@ static int aw86927_ram_update(struct aw86927 *aw86927)
 {
 	aw86927->ram_init = 0;
 	aw86927->rtp_init = 0;
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	if (aw86927->nv_flag == 1) {
 		aw_info("Use the backup ram file!\n");
 		return request_firmware_nowait(THIS_MODULE, FW_ACTION_UEVENT,
@@ -3925,7 +3926,7 @@ static void aw86927_ram_work_routine(struct work_struct *work)
 	struct aw86927 *aw86927 =
 		container_of(work, struct aw86927, ram_work.work);
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 
 	aw86927_ram_update(aw86927);
 }
@@ -3936,7 +3937,7 @@ static int aw86927_haptic_rtp_play(struct aw86927 *aw86927)
 	unsigned int buf_len = 0;
 	unsigned int period_size = aw86927->ram.base_addr >> 2;
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	aw86927->rtp_cnt = 0;
 	disable_irq(gpio_to_irq(aw86927->irq_gpio));
 	while ((!aw86927_haptic_rtp_get_fifo_afs(aw86927)) &&
@@ -4163,7 +4164,7 @@ static enum hrtimer_restart aw86927_vibrator_timer_func(struct hrtimer *timer)
 {
 	struct aw86927 *aw86927 = container_of(timer, struct aw86927, timer);
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 
 	aw86927->state = 0;
 	queue_work(aw86927->work_queue, &aw86927->vibrator_work);
@@ -4177,7 +4178,7 @@ static void aw86927_vibrator_work_routine(struct work_struct *work)
 		container_of(work, struct aw86927, vibrator_work);
 
 	aw_dbg("%s enter\n", __func__);
-	aw_info("%s: effect_id = %d state=%d activate_mode = %d duration = %d\n",
+	aw_dbg("%s: effect_id = %d state=%d activate_mode = %d duration = %d\n",
 		__func__, aw86927->effect_id, aw86927->state,
 		aw86927->activate_mode, aw86927->duration);
 	mutex_lock(&aw86927->lock);
@@ -4225,7 +4226,7 @@ irqreturn_t aw86927_irq(int irq, void *data)
 	int ret = 0;
 
 	atomic_set(&aw86927->is_in_rtp_loop, 1);
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	ret = aw86927_get_irq_state(aw86927);
 	if (ret < 0)
 		return IRQ_HANDLED;
@@ -4316,7 +4317,7 @@ int aw86927_vibrator_init(struct aw86927 *aw86927)
 {
 	int ret = 0;
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	ret = sysfs_create_group(&aw86927->i2c->dev.kobj,
 				 &aw86927_vibrator_attribute_group);
 	if (ret < 0) {
@@ -4340,7 +4341,7 @@ int aw86927_vibrator_init(struct aw86927 *aw86927)
 
 int aw86927_haptic_init(struct aw86927 *aw86927)
 {
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 
 	mutex_lock(&aw86927->lock);
 	aw86927_haptic_audio_init(aw86927);
@@ -4373,7 +4374,7 @@ int aw86927_ram_init(struct aw86927 *aw86927)
 #ifdef AW_RAM_UPDATE_DELAY
 	int ram_timer_val = 5000;
 
-	aw_info("%s enter\n", __func__);
+	aw_dbg("%s enter\n", __func__);
 	INIT_DELAYED_WORK(&aw86927->ram_work, aw86927_ram_work_routine);
 	queue_delayed_work(aw86927->work_queue, &aw86927->ram_work,
 			   msecs_to_jiffies(ram_timer_val));
@@ -4572,8 +4573,9 @@ void aw86927_haptics_set_gain_work_routine(struct work_struct *work)
 	struct thermal_zone_device *tzd;
 	aw_dbg("%s enter!\n", __func__);
 	tzd = thermal_zone_get_zone_by_name(type);
-	ret = thermal_zone_get_temp(tzd, &temp);
-	aw_info("The temperature:%d,return value:%d\n", temp, ret);
+	if (!IS_ERR_OR_NULL(tzd))
+		ret = thermal_zone_get_temp(tzd, &temp);
+	aw_dbg("The temperature:%d,return value:%d\n", temp, ret);
 
 	if (aw86927->new_gain >= 0x7FFF)
 		aw86927->level = 0x80; /*128 */
@@ -4584,7 +4586,7 @@ void aw86927_haptics_set_gain_work_routine(struct work_struct *work)
 
 	if (aw86927->level < 0x1E)
 		aw86927->level = 0x1E; /*30 */
-	aw_info("%s: set_gain queue work, new_gain = %x level = %x\n", __func__,
+	aw_dbg("%s: set_gain queue work, new_gain = %x level = %x\n", __func__,
 		aw86927->new_gain, aw86927->level);
 
 	if (aw86927->ram_vbat_comp == AW86927_RAM_VBAT_COMP_ENABLE &&
@@ -4600,7 +4602,7 @@ void aw86927_haptics_set_gain_work_routine(struct work_struct *work)
 			aw_dbg("%s: comp level limit is %d ", __func__,
 			       comp_level);
 		}
-		aw_info("%s: enable vbat comp, level = %x comp level = %x",
+		aw_dbg("%s: enable vbat comp, level = %x comp level = %x",
 			__func__, aw86927->level, comp_level);
 		if (aw86927->effect_id == 10 && ret == 0 && temp < 0) {
 			comp_level = 2 * (int)comp_level / 3;

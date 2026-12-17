@@ -99,7 +99,7 @@ static void gk_work(struct work_struct *ws)
 static irqreturn_t gk_irq(int irq, void *data)
 {
 	struct gk_button *b = data;
-	pm_wakeup_event(b->parent->dev, 1000);
+	pm_wakeup_event(b->parent->dev, 200);
 	mod_delayed_work(system_wq, &b->dwork, msecs_to_jiffies(b->parent->debounce_ms));
 	return IRQ_HANDLED;
 }
@@ -205,22 +205,37 @@ static int xm_gamekey_probe(struct platform_device *pdev)
 		INIT_DELAYED_WORK(&b->dwork, gk_work);
 		b->irq = gpiod_to_irq(b->gpiod);
 		if (b->irq < 0) { ret = b->irq; goto disable_vreg; }
-
-		ret = devm_request_threaded_irq(&pdev->dev, b->irq, NULL, gk_irq,
-				IRQF_TRIGGER_RISING | IRQF_TRIGGER_FALLING | IRQF_ONESHOT,
-				b->name, b);
-		if (ret) goto disable_vreg;
-
-		if (b->id == GK_KEY_L || b->id == GK_KEY_R)
-			enable_irq_wake(b->irq);
-
-		gk_report(b);
 	}
 
 	device_init_wakeup(&pdev->dev, true);
 
 	ret = input_register_device(ctx->input);
-	if (ret) goto disable_vreg;
+	if (ret) {
+		device_init_wakeup(&pdev->dev, false);
+		goto disable_vreg;
+	}
+
+	for (i = 0; i < 4; i++) {
+		struct gk_button *b = ctx->btn[i];
+
+		ret = devm_request_threaded_irq(&pdev->dev, b->irq, NULL, gk_irq,
+				IRQF_TRIGGER_RISING | IRQF_TRIGGER_FALLING | IRQF_ONESHOT,
+				b->name, b);
+		if (ret) {
+			while (--i >= 0) {
+				if (ctx->btn[i]->id == GK_KEY_L || ctx->btn[i]->id == GK_KEY_R)
+					disable_irq_wake(ctx->btn[i]->irq);
+				cancel_delayed_work_sync(&ctx->btn[i]->dwork);
+			}
+			device_init_wakeup(&pdev->dev, false);
+			goto disable_vreg;
+		}
+
+		if (b->id == GK_KEY_L || b->id == GK_KEY_R) {
+			enable_irq_wake(b->irq);
+			gk_report(b);
+		}
+	}
 
 	platform_set_drvdata(pdev, ctx);
 	dev_info(&pdev->dev, "xm_gamekey probed, debounce=%u ms\n", ctx->debounce_ms);

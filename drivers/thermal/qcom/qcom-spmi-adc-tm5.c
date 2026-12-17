@@ -1090,7 +1090,7 @@ static const struct of_device_id adc_tm5_match_table[] = {
 	},
 	{
 		.compatible = "qcom,spmi-adc-tm5-iio",
-		.data = &adc_tm5_data_pmic,
+		.data = &adc_tm5_gen2_data_pmic,
 	},
 	{ }
 };
