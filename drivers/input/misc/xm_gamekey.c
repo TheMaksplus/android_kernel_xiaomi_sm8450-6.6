@@ -35,6 +35,7 @@ struct gk_button {
 	struct delayed_work dwork;
 	struct xm_gamekey *parent;
 	bool active_low;
+	int last_val;
 };
 
 static void gk_report(struct gk_button *b)
@@ -45,6 +46,10 @@ static void gk_report(struct gk_button *b)
 
 	if (b->active_low)
 		val = !val;
+
+	if (val == b->last_val)
+		return;
+	b->last_val = val;
 
 	dev_dbg(b->parent->dev, "[%d] %s = %d | %d\n", b->id, b->name, val, b->active_low);
 
@@ -99,7 +104,8 @@ static void gk_work(struct work_struct *ws)
 static irqreturn_t gk_irq(int irq, void *data)
 {
 	struct gk_button *b = data;
-	pm_wakeup_event(b->parent->dev, 200);
+	if (b->id == GK_KEY_L || b->id == GK_KEY_R)
+		pm_wakeup_event(b->parent->dev, 200);
 	mod_delayed_work(system_wq, &b->dwork, msecs_to_jiffies(b->parent->debounce_ms));
 	return IRQ_HANDLED;
 }
@@ -180,6 +186,9 @@ static int xm_gamekey_probe(struct platform_device *pdev)
 		b->gpiod = gk_get_gpiod(&pdev->dev, map[i].newp, map[i].oldp, GPIOD_IN);
 		if (IS_ERR_OR_NULL(b->gpiod)) { ret = b->gpiod ? PTR_ERR(b->gpiod) : -ENODEV; goto disable_vreg; }
 		b->active_low = gpiod_is_active_low(b->gpiod);
+		b->last_val = gpiod_get_value_cansleep(b->gpiod);
+		if (b->last_val >= 0 && b->active_low)
+			b->last_val = !b->last_val;
 
 		switch (map[i].id){
 			case GK_KEY_L: {
@@ -269,6 +278,44 @@ static int xm_gamekey_remove(struct platform_device *pdev)
 	return 0;
 }
 
+#ifdef CONFIG_PM_SLEEP
+static int xm_gamekey_suspend(struct device *dev)
+{
+	struct xm_gamekey *ctx = dev_get_drvdata(dev);
+	int i;
+
+	if (!ctx)
+		return 0;
+
+	for (i = 0; i < 4; i++) {
+		struct gk_button *b = ctx->btn[i];
+		if (b && (b->id == GK_HALL_L || b->id == GK_HALL_R)) {
+			disable_irq(b->irq);
+			cancel_delayed_work_sync(&b->dwork);
+		}
+	}
+	return 0;
+}
+
+static int xm_gamekey_resume(struct device *dev)
+{
+	struct xm_gamekey *ctx = dev_get_drvdata(dev);
+	int i;
+
+	if (!ctx)
+		return 0;
+
+	for (i = 0; i < 4; i++) {
+		struct gk_button *b = ctx->btn[i];
+		if (b && (b->id == GK_HALL_L || b->id == GK_HALL_R))
+			enable_irq(b->irq);
+	}
+	return 0;
+}
+#endif
+
+static SIMPLE_DEV_PM_OPS(xm_gamekey_pm_ops, xm_gamekey_suspend, xm_gamekey_resume);
+
 static const struct of_device_id xm_gamekey_of_match[] = {
 	{ .compatible = "xm,gamekey" },
 	{ }
@@ -279,6 +326,7 @@ static struct platform_driver xm_gamekey_driver = {
 	.driver = {
 		.name = "xm_gamekey",
 		.of_match_table = xm_gamekey_of_match,
+		.pm = &xm_gamekey_pm_ops,
 	},
 	.probe  = xm_gamekey_probe,
 	.remove = xm_gamekey_remove,
