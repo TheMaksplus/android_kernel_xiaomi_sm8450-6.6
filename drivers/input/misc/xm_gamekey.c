@@ -6,6 +6,7 @@
 #include <linux/gpio.h>
 #include <linux/gpio/consumer.h>
 #include <linux/interrupt.h>
+#include <linux/irq.h>
 #include <linux/regulator/consumer.h>
 #include <linux/input.h>
 #include <linux/workqueue.h>
@@ -243,6 +244,8 @@ static int xm_gamekey_probe(struct platform_device *pdev)
 		if (b->id == GK_KEY_L || b->id == GK_KEY_R) {
 			enable_irq_wake(b->irq);
 			gk_report(b);
+		} else {
+			irq_set_status_flags(b->irq, IRQ_DISABLE_UNLAZY);
 		}
 	}
 
@@ -307,8 +310,10 @@ static int xm_gamekey_resume(struct device *dev)
 
 	for (i = 0; i < 4; i++) {
 		struct gk_button *b = ctx->btn[i];
-		if (b && (b->id == GK_HALL_L || b->id == GK_HALL_R))
+		if (b && (b->id == GK_HALL_L || b->id == GK_HALL_R)) {
+			irq_set_irqchip_state(b->irq, IRQCHIP_STATE_PENDING, false);
 			enable_irq(b->irq);
+		}
 	}
 	return 0;
 }
